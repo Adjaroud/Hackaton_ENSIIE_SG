@@ -83,7 +83,7 @@ for submission in reddit.subreddit(subs).search(SEARCH, limit=lim):
 
 if os.path.exists("reddit_data.csv"):
   print("Deleting existing data...")
-  os.remove("demofile.txt")
+  os.remove("reddit_data.csv")
 
 with open('reddit_data.csv', 'w', newline='', encoding="utf-8") as csvfile:
     fieldnames = ['Subreddit', 'Search', 'Post Title', 'Post Name', 'Post Date', 'Comment Date', 'Likes', 'Comment']
