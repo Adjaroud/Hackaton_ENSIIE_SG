@@ -1,5 +1,8 @@
 # Hackaton_ENSIIE_SG
 
-## clés reddit
-client_id : _X44ASNJOnnJQvvAF0I6mA
-client_secret :  2dihLa3WssPpf-LHLhWssSrcC0Qi1g
+## Compte Reddit
+
+- User : samir_hckthn_ensiie
+- Password : Hackathon12345!
+- Client Iid : KfYgCZq5OPbPaxl4eh0h6Q
+- Secret : 1OSeJcJwgCF-N7yKB3fb2Dqv6eCSWw
