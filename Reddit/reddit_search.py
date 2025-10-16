@@ -1,12 +1,18 @@
 # Script pour récupérer des informations de Reddit
 # Variables : SUBREDDITS : Les subreddits ou rechercher
 #             SEARCH : La chaine de caractères à rechercher sur le subreddit
+#             TEST : Booléen qui limite le nombre de sorties pour tester
+#             COMMENT_SORT : le système de tri des commentaires (API REDDIT)
+#             NB_COMMENT : Limite sur le nombre de commentaires (0 pour désactiver)
 # Evolutions possibles : mettre en place un système de stream
 
 
 import praw
+from datetime import datetime
+import csv
+import os
 
-TEST = True
+TEST = False
 SUBREDDITS = [
     "investing", 
     "StockMarket", 
@@ -38,21 +44,24 @@ for sub in SUBREDDITS:
 
 print("Data from " + subs + " on "+SEARCH)
 
+# Tableau de résultats
+data = []
+
 if(TEST):
     print("----------------------TEST-----------------------")
-    lim = 1
-    NB_COMMENTS = 5
+    lim = 5
+    NB_COMMENTS = 10
 else:
     lim = 20
 
-for submission in reddit.subreddit(subs).search(SEARCH, limit=1):
-    # limiter le nombre de commentaires
-    submission.comments.replace_more(limit=1)
+for submission in reddit.subreddit(subs).search(SEARCH, limit=lim):
     # Récupérer les nouveaux commentaires
     submission.comment_sort = COMMENT_SORT
-    # Chargement des commentaires
+    # Limiter le nombre de commentaires
+    submission.comments.replace_more(limit=0)
+    # Récupérer la liste des commentaires
     comments = submission.comments.list()
-    # tri
+    # Tri par score
     sorted_comms = sorted(comments, key=lambda c: c.score, reverse=True)
     # Limite du nombre de commentaires
     if(NB_COMMENTS != 0):
@@ -60,8 +69,25 @@ for submission in reddit.subreddit(subs).search(SEARCH, limit=1):
 
 
     # Mise dans un CSV
-
-    print(f"title: {submission.title}")
     for comment in sorted_comms:
-        print("> At ", comment.created_utc, ", liked by ", comment.score, " Comment : ", comment.body)
-    print("-------------------")
+        data.append({
+            "Subreddit": submission.subreddit.name, # Nom du subreddit
+            "Search": SEARCH, # Recherche effectuée
+            "Post Title": submission.title, # Titre du post
+            "Post Name": submission.name, # Nom du post
+            "Post Date": datetime.fromtimestamp(submission.created_utc).strftime("%Y-%m/%d %H:%M:%S"), # Date du post
+            "Comment Date": datetime.fromtimestamp(comment.created_utc).strftime("%Y-%m/%d %H:%M:%S"), # Date du commentaire
+            "Likes": comment.score, # Nombre de likes du commentaire
+            "Comment": comment.body # Commentaire
+            })
+
+if os.path.exists("reddit_data.csv"):
+  print("Deleting existing data...")
+  os.remove("demofile.txt")
+
+with open('reddit_data.csv', 'w', newline='', encoding="utf-8") as csvfile:
+    fieldnames = ['Subreddit', 'Search', 'Post Title', 'Post Name', 'Post Date', 'Comment Date', 'Likes', 'Comment']
+    writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
+    writer.writeheader()
+    writer.writerows(data)
+
