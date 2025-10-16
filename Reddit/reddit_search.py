@@ -12,7 +12,7 @@ from datetime import datetime
 import csv
 import os
 
-TEST = False
+TEST = True
 SUBREDDITS = [
     "investing", 
     "StockMarket", 
@@ -71,6 +71,7 @@ for submission in reddit.subreddit(subs).search(SEARCH, limit=lim):
     # Mise dans un CSV
     for comment in sorted_comms:
         data.append({
+            "Id": comment.id, # Id du commentaire
             "Subreddit": submission.subreddit.name, # Nom du subreddit
             "Search": SEARCH, # Recherche effectuée
             "Post Title": submission.title, # Titre du post
