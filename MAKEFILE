@@ -1,0 +1,22 @@
+# Variables
+SCRIPTS_DIR := Scripts
+CSV_DIR := CSV
+PYTHON := python
+
+# Règle par défaut
+all: clean run_scripts
+
+# Supprimer tous les fichiers CSV
+clean:
+	@echo "> Suppression des fichiers CSV dans $(CSV_DIR)..."
+	rm -f $(CSV_DIR)/*.csv
+
+# Lancer les scripts Python dans l'ordre
+run_scripts:
+	@echo "> Exécution des scripts Python dans $(SCRIPTS_DIR)..."
+	@for script in $(SCRIPTS_DIR)/*.py; do \
+		echo "- Lancement de $$script..."; \
+		$(PYTHON) $$script || exit 1; \
+	done
+
+.PHONY: all clean run_scripts

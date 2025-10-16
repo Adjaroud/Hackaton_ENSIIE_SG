@@ -12,6 +12,7 @@ from datetime import datetime
 import csv
 import os
 
+# --------------- Variables
 TEST = True
 SUBREDDITS = [
     "investing", 
@@ -20,12 +21,11 @@ SUBREDDITS = [
     "economy"
 ]
 SEARCH = "NVIDIA"
-COMMENT_SORT = "new" #"top", "new", "controversial", "old", "qa"
+COMMENT_SORT = "top" #"top", "new", "controversial", "old", "qa"
+POST_TIMEFILTER = "week" # "hour", "day", "week", "month", "year", "all"
 NB_COMMENTS = 0
 
-
-
-
+# ------------Connexion à l'API reddit
 reddit = praw.Reddit(
     client_id="KfYgCZq5OPbPaxl4eh0h6Q",
     client_secret="1OSeJcJwgCF-N7yKB3fb2Dqv6eCSWw",
@@ -54,7 +54,7 @@ if(TEST):
 else:
     lim = 20
 
-for submission in reddit.subreddit(subs).search(SEARCH, limit=lim):
+for submission in reddit.subreddit(subs).search(SEARCH, sort="new", limit=lim, time_filter=POST_TIMEFILTER):
     # Récupérer les nouveaux commentaires
     submission.comment_sort = COMMENT_SORT
     # Limiter le nombre de commentaires
@@ -73,9 +73,6 @@ for submission in reddit.subreddit(subs).search(SEARCH, limit=lim):
         data.append({
             "Id": comment.id, # Id du commentaire
             "Subreddit": submission.subreddit.name, # Nom du subreddit
-            "Search": SEARCH, # Recherche effectuée
-            "Post Title": submission.title, # Titre du post
-            "Post Name": submission.name, # Nom du post
             "Post Date": datetime.fromtimestamp(submission.created_utc).strftime("%Y-%m/%d %H:%M:%S"), # Date du post
             "Comment Date": datetime.fromtimestamp(comment.created_utc).strftime("%Y-%m/%d %H:%M:%S"), # Date du commentaire
             "Likes": comment.score, # Nombre de likes du commentaire
@@ -87,7 +84,7 @@ if os.path.exists("reddit_data.csv"):
   os.remove("reddit_data.csv")
 
 with open('reddit_data.csv', 'w', newline='', encoding="utf-8") as csvfile:
-    fieldnames = ['Subreddit', 'Search', 'Post Title', 'Post Name', 'Post Date', 'Comment Date', 'Likes', 'Comment']
+    fieldnames = ['Id', 'Subreddit', 'Post Date', 'Comment Date', 'Likes', 'Comment']
     writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
     writer.writeheader()
     writer.writerows(data)
