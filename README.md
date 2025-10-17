@@ -1,5 +1,8 @@
 # Hackaton_ENSIIE_SG
 
+Le sujet du Hackaton est à retrouver sur la page github : https://github.com/CarolineChipieCAO/ENSIIE-Hackathon
+
+
 ## Compte Reddit
 
 - User : samir_hckthn_ensiie
