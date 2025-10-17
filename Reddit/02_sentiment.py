@@ -48,10 +48,10 @@ def analyze_sentiment(text):
     return {"positive": positive, "negative": negative, "neutral": neutral}
 
 # Analyser le sentiment des commentaires
-sentiment['Comment Sentiment'] = sentiment['Comment'].apply(analyze_sentiment)
+sentiment['Comment Sentiment'] = sentiment['Comment'].progress_apply(analyze_sentiment)
 
 # Extraire les valeurs de sentiment pour les commentaires
-sentiment['Comment Positive'] = sentiment['Comment Sentiment'].apply(lambda x: x['positive'] if x else None)
+sentiment['Comment Positive'] = sentiment['Comment Sentiment'].progress_apply(lambda x: x['positive'] if x else None)
 
 
 sentiment.drop(columns=['Comment','Comment Sentiment'],inplace=True)
