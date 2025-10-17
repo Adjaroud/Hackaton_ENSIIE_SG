@@ -13,7 +13,7 @@ import csv
 import os
 
 # --------------- Variables
-TEST = True
+TEST = False
 SUBREDDITS = [
     "investing", 
     "StockMarket", 
@@ -53,13 +53,13 @@ if(TEST):
     lim = 5
     NB_COMMENTS = 10
 else:
-    lim = 20
+    lim = 2000
 
 for submission in reddit.subreddit(subs).search(SEARCH, sort="new", limit=lim, time_filter=POST_TIMEFILTER):
     # Récupérer les nouveaux commentaires
     submission.comment_sort = COMMENT_SORT
     # Limiter le nombre de commentaires
-    submission.comments.replace_more(limit=0)
+    submission.comments.replace_more(limit=None)
     # Récupérer la liste des commentaires
     comments = submission.comments.list()
     # Tri par score
@@ -74,8 +74,8 @@ for submission in reddit.subreddit(subs).search(SEARCH, sort="new", limit=lim, t
         data.append({
             "Id": comment.id, # Id du commentaire
             "Subreddit": submission.subreddit.name, # Nom du subreddit
-            "Post Date": datetime.fromtimestamp(submission.created_utc).strftime("%Y-%m/%d %H:%M:%S"), # Date du post
-            "Comment Date": datetime.fromtimestamp(comment.created_utc).strftime("%Y-%m/%d %H:%M:%S"), # Date du commentaire
+            "Post Date": datetime.fromtimestamp(submission.created_utc).strftime("%Y-%m-%d %H:%M:%S"), # Date du post
+            "Comment Date": datetime.fromtimestamp(comment.created_utc).strftime("%Y-%m-%d %H:%M:%S"), # Date du commentaire
             "Likes": comment.score, # Nombre de likes du commentaire
             "Comment": comment.body # Commentaire
             })
