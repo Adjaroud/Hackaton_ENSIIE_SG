@@ -6,10 +6,9 @@ import sys
 import pandas as pd
 from textblob import TextBlob
 from tqdm import tqdm
-from transformers import AutoTokenizer, AutoModelForSequenceClassification
+from transformers import AutoTokenizer, AutoModelForSequenceClassification, pipeline
 from sentence_transformers import SentenceTransformer, util
 import torch
-
 
 tqdm.pandas() # pour suivre l'avancement
 
@@ -22,14 +21,16 @@ else:
 
 # -------------------------------------------------Nettoyage des commentaires spam ou "off topic"
 # SPAM
-spam_model = "aychang/roberta-base-imdb-spam"
+spam_model = "AventIQ-AI/bert-spam-detection"
 spam_detector = pipeline("text-classification", model=spam_model)
 
 def detect_spam(text):
     if pd.isnull(text) or text.strip() == "":
         return True
     result = spam_detector(text[:512])[0]  # tronquer à 512 tokens max pour le modèle
-    if result["label"].lower() == "spam":
+    label = result["label"].lower()
+    # Compatibilité multi-modèles
+    if label in ["spam", "label_1"]:
         return True
     return False
 
@@ -40,21 +41,19 @@ sentiment["Spam Detection"] = sentiment["Comment"].progress_apply(detect_spam)
 topic_model = SentenceTransformer("all-MiniLM-L6-v2")
 
 # Determine si le commentaire a assez de rapport avec le sujet, décidé par le threshold
-def is_relevant_to_post(post_title, comment, threshold=0.4):
+def is_relevant_to_post(comment, threshold=0.4):
+    post_topic = "Nvidia, NVDA, Nvidia stock, Nvidia share price, Nvidia investment"
     if not comment or pd.isnull(comment):
         return False
-    emb_post = topic_model.encode(post_title, convert_to_tensor=True)
+    emb_post = topic_model.encode(post_topic, convert_to_tensor=True)
     emb_comment = topic_model.encode(comment, convert_to_tensor=True)
     similarity = util.cos_sim(emb_post, emb_comment).item()
     return similarity >= threshold
 
 # Application
-sentiment["Relevant"] = sentiment["Comment"].progress_apply(
-    lambda row: is_relevant_to_post(row["Post"], row["Comment"]), axis=1
-)
+sentiment["Relevant"] = sentiment["Comment"].progress_apply(is_relevant_to_post)
 
 # Suppression des mauvais commentaires
-
 sentiment = sentiment[
     (sentiment["Spam Detection"].fillna(False) == False) &
     (sentiment["Relevant"].fillna(False) == True)
