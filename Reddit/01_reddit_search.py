@@ -1,5 +1,6 @@
 # Script pour récupérer des informations de Reddit
 # Variables : SUBREDDITS : Les subreddits ou rechercher
+#             DIRECT_SUBREDDITS : Les subreddits spécialisés ou une recherche n'est pas nécessaire
 #             SEARCH : La chaine de caractères à rechercher sur le subreddit
 #             TEST : Booléen qui limite le nombre de sorties pour tester
 #             COMMENT_SORT : le système de tri des commentaires (API REDDIT)
@@ -16,11 +17,11 @@ import time
 # --------------- Variables
 TEST = True
 
-SUBREDDITS = [
+DIRECT_SUBREDDITS = [
     "NVDA_Stock"
 ]
 
-SUBREDDITS_ASSOCIES = [
+SUBREDDITS = [
     "investing", 
     "StockMarket", 
     "WallStreetbetsELITE", 
@@ -52,10 +53,10 @@ def contruction_chaine_sub(tab):
     return subs
 
 
-sub_d = contruction_chaine_sub(SUBREDDITS)
-subs = contruction_chaine_sub(SUBREDDITS_ASSOCIES)
+sub_d = contruction_chaine_sub(DIRECT_SUBREDDITS)
+subs = contruction_chaine_sub(SUBREDDITS)
 
-print("Data from " + subs + " on "+SEARCH)
+print("Data from " + subs + " and "+ sub_d + " on "+SEARCH)
 
 # Tableau de résultats
 data = []
@@ -65,13 +66,13 @@ if(TEST):
     lim = 5
     NB_COMMENTS = 10
 else:
-    lim = 20
+    lim = 2000
 
 for submission in reddit.subreddit(subs).search(SEARCH, sort="new", limit=lim, time_filter=POST_TIMEFILTER):
     # Récupérer les nouveaux commentaires
     submission.comment_sort = COMMENT_SORT
     # Limiter le nombre de commentaires
-    submission.comments.replace_more(limit=0)
+    submission.comments.replace_more(limit=None)
     # Récupérer la liste des commentaires
     comments = submission.comments.list()
     # Tri par score
@@ -80,45 +81,41 @@ for submission in reddit.subreddit(subs).search(SEARCH, sort="new", limit=lim, t
     if(NB_COMMENTS != 0):
         sorted_comms = sorted_comms[:NB_COMMENTS]
 
-    # Mise dans un CSV
+    # Mise dans un dict
     for comment in sorted_comms:
         data.append({
             "Id": comment.id, # Id du commentaire
             "Subreddit": submission.subreddit.name, # Nom du subreddit
-            "Post Date": datetime.fromtimestamp(submission.created_utc).strftime("%Y-%m/%d %H:%M:%S"), # Date du post
-            "Comment Date": datetime.fromtimestamp(comment.created_utc).strftime("%Y-%m/%d %H:%M:%S"), # Date du commentaire
+            "Post Date": datetime.fromtimestamp(submission.created_utc).strftime("%Y-%m-%d %H:%M:%S"), # Date du post
+            "Comment Date": datetime.fromtimestamp(comment.created_utc).strftime("%Y-%m-%d %H:%M:%S"), # Date du commentaire
             "Likes": comment.score, # Nombre de likes du commentaire
             "Comment": comment.body # Commentaire
             })
 
-#definir la periode de recherche
-now = time.time()
-one_week_ago = now - 7*24*60*60
 
-for submission in reddit.subreddit(sub_d).new(limit=lim):
-    if submission.created_utc >= one_week_ago:
-        # Récupérer les nouveaux commentaires
-        submission.comment_sort = COMMENT_SORT
-        # Limiter le nombre de commentaires
-        submission.comments.replace_more(limit=0)
-        # Récupérer la liste des commentaires
-        comments = submission.comments.list()
-        # Tri par score
-        sorted_comms = sorted(comments, key=lambda c: c.score, reverse=True)
-        # Limite du nombre de commentaires
-        if(NB_COMMENTS != 0):
-            sorted_comms = sorted_comms[:NB_COMMENTS]
+for submission in reddit.subreddit(sub_d).top(sort="new", limit=lim, time_filter=POST_TIMEFILTER):
+    # Récupérer les nouveaux commentaires
+    submission.comment_sort = COMMENT_SORT
+    # Limiter le nombre de commentaires
+    submission.comments.replace_more(limit=None)
+    # Récupérer la liste des commentaires
+    comments = submission.comments.list()
+    # Tri par score
+    sorted_comms = sorted(comments, key=lambda c: c.score, reverse=True)
+    # Limite du nombre de commentaires
+    if(NB_COMMENTS != 0):
+        sorted_comms = sorted_comms[:NB_COMMENTS]
 
-        # Mise dans un CSV
-        for comment in sorted_comms:
-            data.append({
-                "Id": comment.id, # Id du commentaire
-                "Subreddit": submission.subreddit.name, # Nom du subreddit
-                "Post Date": datetime.fromtimestamp(submission.created_utc).strftime("%Y-%m/%d %H:%M:%S"), # Date du post
-                "Comment Date": datetime.fromtimestamp(comment.created_utc).strftime("%Y-%m/%d %H:%M:%S"), # Date du commentaire
-                "Likes": comment.score, # Nombre de likes du commentaire
-                "Comment": comment.body # Commentaire
-                })
+    # Mise dans un dict
+    for comment in sorted_comms:
+        data.append({
+            "Id": comment.id, # Id du commentaire
+            "Subreddit": submission.subreddit.name, # Nom du subreddit
+            "Post Date": datetime.fromtimestamp(submission.created_utc).strftime("%Y-%m-%d %H:%M:%S"), # Date du post
+            "Comment Date": datetime.fromtimestamp(comment.created_utc).strftime("%Y-%m-%d %H:%M:%S"), # Date du commentaire
+            "Likes": comment.score, # Nombre de likes du commentaire
+            "Comment": comment.body # Commentaire
+            })
 
 
 if os.path.exists("reddit_data.csv"):
