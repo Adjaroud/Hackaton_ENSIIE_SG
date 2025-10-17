@@ -18,7 +18,8 @@ SUBREDDITS = [
     "investing", 
     "StockMarket", 
     "WallStreetbetsELITE", 
-    "economy"
+    "economy",
+    "NVDA_Stock"
 ]
 SEARCH = "NVIDIA"
 COMMENT_SORT = "top" #"top", "new", "controversial", "old", "qa"
