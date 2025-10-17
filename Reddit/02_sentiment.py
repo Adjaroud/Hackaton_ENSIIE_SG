@@ -7,10 +7,60 @@ import pandas as pd
 from textblob import TextBlob
 from tqdm import tqdm
 from transformers import AutoTokenizer, AutoModelForSequenceClassification
+from sentence_transformers import SentenceTransformer, util
 import torch
 
 
 tqdm.pandas() # pour suivre l'avancement
+
+# Lecture du fichier csv
+if os.path.exists("reddit_data.csv"):
+    sentiment = pd.read_csv('reddit_data.csv', encoding="utf-8")
+else:
+    print("[ERROR] - The data file 'reddit_data.csv' doesn't exist.")
+    sys.exit(1)
+
+# -------------------------------------------------Nettoyage des commentaires spam ou "off topic"
+# SPAM
+spam_model = "aychang/roberta-base-imdb-spam"
+spam_detector = pipeline("text-classification", model=spam_model)
+
+def detect_spam(text):
+    if pd.isnull(text) or text.strip() == "":
+        return True
+    result = spam_detector(text[:512])[0]  # tronquer à 512 tokens max pour le modèle
+    if result["label"].lower() == "spam":
+        return True
+    return False
+
+# Application
+sentiment["Spam Detection"] = sentiment["Comment"].progress_apply(detect_spam)
+
+# Off topic
+topic_model = SentenceTransformer("all-MiniLM-L6-v2")
+
+# Determine si le commentaire a assez de rapport avec le sujet, décidé par le threshold
+def is_relevant_to_post(post_title, comment, threshold=0.4):
+    if not comment or pd.isnull(comment):
+        return False
+    emb_post = topic_model.encode(post_title, convert_to_tensor=True)
+    emb_comment = topic_model.encode(comment, convert_to_tensor=True)
+    similarity = util.cos_sim(emb_post, emb_comment).item()
+    return similarity >= threshold
+
+# Application
+sentiment["Relevant"] = sentiment["Comment"].progress_apply(
+    lambda row: is_relevant_to_post(row["Post"], row["Comment"]), axis=1
+)
+
+# Suppression des mauvais commentaires
+
+sentiment = sentiment[
+    (sentiment["Spam Detection"].fillna(False) == False) &
+    (sentiment["Relevant"].fillna(False) == True)
+].reset_index(drop=True)
+
+# --------------------------------------------Sentiment
 
 #Calculer le sentiment de textblob pour chaque commentaire
 def calcul_textblob_polarity(comment):
@@ -20,18 +70,12 @@ def calcul_textblob_polarity(comment):
 def calcul_textblob_subjectivity(comment):
     blob = TextBlob(comment)
     return blob.subjectivity
-
-# Lecture du fichier csv
-if os.path.exists("reddit_data.csv"):
-    sentiment = pd.read_csv('reddit_data.csv', encoding="utf-8")
-else:
-    print("[ERROR] - The data file 'reddit_data.csv' doesn't exist.")
-    sys.exist(1)
-    
+   
 
 # Calculer le sentiment de Textblob pour chaque commentaire
 sentiment["textblob_polarity"] = sentiment["Comment"].progress_apply(calcul_textblob_polarity)
 sentiment["textblob_subjectivity"] = sentiment["Comment"].progress_apply(calcul_textblob_subjectivity)
+
 
 #Calculer le sentiment de Finbern pour chaque commentaire
 
@@ -39,8 +83,6 @@ sentiment["textblob_subjectivity"] = sentiment["Comment"].progress_apply(calcul_
 model_name = "yiyanghkust/finbert-tone"
 tokenizer = AutoTokenizer.from_pretrained(model_name)
 model = AutoModelForSequenceClassification.from_pretrained(model_name)
-
-
 
 # Fonction pour analyser le sentiment d'un texte
 def analyze_sentiment(text):
@@ -60,6 +102,7 @@ sentiment['Comment Sentiment'] = sentiment['Comment'].progress_apply(analyze_sen
 sentiment['Comment Positive'] = sentiment['Comment Sentiment'].progress_apply(lambda x: x['positive'] if x else None)
 
 
+# Suppression des commentaires (inutile maintenant)
 sentiment.drop(columns=['Comment','Comment Sentiment'],inplace=True)
 
 # Création d'un nouveau CSV
