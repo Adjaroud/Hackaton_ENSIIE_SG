@@ -1,5 +1,5 @@
 # Script pour donner un score de satisfaction aux commentaires avec textblob
-# TODO : Sanity checks (ajouter une sécurité autour du commentaire pour éviter ddes injection de python)
+# TODO : Sanity checks (ajouter une sécurité autour du commentaire pour éviter des injection de python)
 
 import os
 import sys
@@ -12,9 +12,14 @@ import torch
 
 tqdm.pandas() # pour suivre l'avancement
 
-def calcul_textblob(comment):
+#Calculer le sentiment de textblob pour chaque commentaire
+def calcul_textblob_polarity(comment):
     blob = TextBlob(comment)
-    return blob.sentiment
+    return blob.polarity
+
+def calcul_textblob_subjectivity(comment):
+    blob = TextBlob(comment)
+    return blob.subjectivity
 
 # Lecture du fichier csv
 if os.path.exists("reddit_data.csv"):
@@ -25,7 +30,8 @@ else:
     
 
 # Calculer le sentiment de Textblob pour chaque commentaire
-sentiment["Sentiment"] = sentiment["Comment"].progress_apply(calcul_textblob)
+sentiment["textblob_polarity"] = sentiment["Comment"].progress_apply(calcul_textblob_polarity)
+sentiment["textblob_subjectivity"] = sentiment["Comment"].progress_apply(calcul_textblob_subjectivity)
 
 #Calculer le sentiment de Finbern pour chaque commentaire
 
